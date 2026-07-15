@@ -18,9 +18,10 @@
             overflow: hidden;
             transition: background-color 0.1s ease;
         }
+        /* 点滅色を目に優しい黄緑色（#9ccc65）に変更 */
         @keyframes flash {
             0%, 100% { background-color: #1e1e1e; }
-            50% { background-color: #ff3b30; }
+            50% { background-color: #9ccc65; }
         }
         .flashing {
             animation: flash 0.5s infinite;
@@ -93,6 +94,7 @@
         let timer = null;
         let totalSeconds = 0;
         let isOvertime = false;
+        let overtimeSeconds = 0; // 超過した時間を別途カウントする
         let audioCtx = null;
 
         const timeDisplay = document.getElementById('time-display');
@@ -148,6 +150,7 @@
             statusLabel.innerText = "カウントダウン中";
             statusLabel.style.color = "#aaaaaa";
             isOvertime = false;
+            overtimeSeconds = 0; // 初期化
             document.body.classList.remove('flashing');
             
             updateDisplay();
@@ -159,15 +162,23 @@
                     if (totalSeconds <= 0) {
                         isOvertime = true;
                         statusLabel.innerText = "時間超過！";
-                        statusLabel.style.color = "#ff3b30";
+                        statusLabel.style.color = "#9ccc65"; // 超過文字も黄緑に
                         document.body.classList.add('flashing');
                         playBeep();
                     }
                 } else {
                     totalSeconds++;
+                    overtimeSeconds++; // 超過秒数を数える
                     updateDisplay();
-                    if (totalSeconds % 2 === 0) {
-                        playBeep();
+
+                    // 超過10秒以内の時だけ点滅と音を実行する
+                    if (overtimeSeconds <= 10) {
+                        if (overtimeSeconds % 2 === 0) {
+                            playBeep();
+                        }
+                    } else {
+                        // 10秒を過ぎたら点滅を止め、背景を戻す
+                        document.body.classList.remove('flashing');
                     }
                 }
             }, 1000);
