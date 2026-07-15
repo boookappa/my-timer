@@ -82,6 +82,9 @@
             <br><br>
             <input type="checkbox" id="sound-toggle" checked>
             <label for="sound-toggle">残り0秒で音を鳴らす</label>
+            <br><br>
+            <input type="checkbox" id="keep-flashing-toggle">
+            <label for="keep-flashing-toggle">音と画面点滅を継続</label>
         </div>
 
         <div class="control-group">
@@ -103,6 +106,7 @@
         const stopBtn = document.getElementById('stop-btn');
         const settings = document.getElementById('settings');
         const soundToggle = document.getElementById('sound-toggle');
+        const keepFlashingToggle = document.getElementById('keep-flashing-toggle'); // 追加
 
         function playBeep() {
             if (!soundToggle.checked) return;
@@ -171,13 +175,13 @@
                     overtimeSeconds++; // 超過秒数を数える
                     updateDisplay();
 
-                    // 超過10秒以内の時だけ点滅と音を実行する
-                    if (overtimeSeconds <= 10) {
+                    // 「継続チェックがある」もしくは「10秒以内」なら点滅と音を実行
+                    if (keepFlashingToggle.checked || overtimeSeconds <= 10) {
                         if (overtimeSeconds % 2 === 0) {
                             playBeep();
                         }
                     } else {
-                        // 10秒を過ぎたら点滅を止め、背景を戻す
+                        // 10秒を過ぎ、かつ継続チェックもない場合は点滅を止め、背景を戻す
                         document.body.classList.remove('flashing');
                     }
                 }
