@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>限界突破タイマー</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            color: #ffffff;
+            background-color: #1e1e1e; /* VS Code風のダーク背景 */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            transition: background-color 0.1s ease;
+        }
+        @keyframes flash {
+            0%, 100% { background-color: #1e1e1e; }
+            50% { background-color: #ff3b30; }
+        }
+        .flashing {
+            animation: flash 0.5s infinite;
+        }
+        .container {
+            text-align: center;
+        }
+        #time-display {
+            font-size: 5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            font-family: monospace;
+        }
+        #status-label {
+            font-size: 1.5rem;
+            color: #aaaaaa;
+        }
+        .input-group, .control-group {
+            margin: 15px 0;
+        }
+        input[type="number"] {
+            width: 60px;
+            padding: 5px;
+            background: #333333;
+            color: #ffffff;
+            border: 1px solid #555555;
+            text-align: center;
+            font-size: 1.2rem;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #007acc;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border-radius: 4px;
+        }
+        button:hover {
+            background-color: #0062a3;
+        }
+        label {
+            margin-left: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="status-label">待機中</div>
+        <div id="time-display">00:00</div>
+
+        <div class="input-group" id="settings">
+            <input type="number" id="minutes" min="0" value="3"> 分
+            <input type="number" id="seconds" min="0" max="59" value="0"> 秒
+            <br><br>
+            <input type="checkbox" id="sound-toggle" checked>
+            <label for="sound-toggle">残り0秒で音を鳴らす</label>
+        </div>
+
+        <div class="control-group">
+            <button id="start-btn">スタート</button>
+            <button id="stop-btn" style="display: none;">ストップ</button>
+        </div>
+    </div>
+
+    <script>
+        let timer = null;
+        let totalSeconds = 0;
+        let isOvertime = false;
+        let audioCtx = null;
+
+        const timeDisplay = document.getElementById('time-display');
+        const statusLabel = document.getElementById('status-label');
+        const startBtn = document.getElementById('start-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const settings = document.getElementById('settings');
+        const soundToggle = document.getElementById('sound-toggle');
+
+        function playBeep() {
+            if (!soundToggle.checked) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = 880; 
+                gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            } catch (e) {
+                console.error("再生エラー:", e);
+            }
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function updateDisplay() {
+            timeDisplay.innerText = formatTime(totalSeconds);
+        }
+
+        startBtn.addEventListener('click', () => {
+            const min = parseInt(document.getElementById('minutes').value) || 0;
+            const sec = parseInt(document.getElementById('seconds').value) || 0;
+            totalSeconds = min * 60 + sec;
+
+            if (totalSeconds <= 0) {
+                alert("時間を設定してくれ。");
+                return;
+            }
+
+            settings.style.display = 'none';
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'inline-block';
+            statusLabel.innerText = "カウントダウン中";
+            statusLabel.style.color = "#aaaaaa";
+            isOvertime = false;
+            document.body.classList.remove('flashing');
+            
+            updateDisplay();
+
+            timer = setInterval(() => {
+                if (!isOvertime) {
+                    totalSeconds--;
+                    updateDisplay();
+                    if (totalSeconds <= 0) {
+                        isOvertime = true;
+                        statusLabel.innerText = "時間超過！";
+                        statusLabel.style.color = "#ff3b30";
+                        document.body.classList.add('flashing');
+                        playBeep();
+                    }
+                } else {
+                    totalSeconds++;
+                    updateDisplay();
+                    if (totalSeconds % 2 === 0) {
+                        playBeep();
+                    }
+                }
+            }, 1000);
+        });
+
+        stopBtn.addEventListener('click', () => {
+            clearInterval(timer);
+            timer = null;
+            document.body.classList.remove('flashing');
+            statusLabel.innerText = "ストップしました";
+            statusLabel.style.color = "#aaaaaa";
+            settings.style.display = 'block';
+            startBtn.style.display = 'inline-block';
+            stopBtn.style.display = 'none';
+        });
+    </script>
+</body>
+</html>
